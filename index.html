@@ -24,6 +24,8 @@ function pools(data,mint){
  }return rows
 }
 const cache={};let token='JUP',data,excluded='',serial=0,until=0,delay=60000;
+const savedSamples={"JUP":{"rows":[{"v":"meteora","r":1261774.0069,"t":1239518.40076942,"k":"C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg","n":"JUP / SOL"},{"v":"orca","r":386390.5495,"t":1559948.89272986,"k":"C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz","n":"JUP / SOL"},{"v":"meteora","r":160151.5186,"t":141263.487653714,"k":"HfgjZDmexhFVD28Vkb1NbQwWeXP3uDcVTLPjSGHmRHhL","n":"JUP / USDC"},{"v":"meteora","r":274811.9015,"t":51339.6861436033,"k":"2QrWsSWrGvoAqkDC5XSGqjS752RWLaopqAaGrbugSxBL","n":"JUP / JitoSOL"},{"v":"zerofi","r":54537.2981,"t":242899.522121634,"k":"Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW","n":"JUP / USDC"},{"v":"meteora","r":149509.1371,"t":85249.9917620878,"k":"HdsFGjjY46twFKjqHqUyT2bnRS4XCo1HaExts5CSNprU","n":"JUP / SOL"},{"v":"raydium-clmm","r":35936.6046,"t":129472.472230583,"k":"EZVkeboWeXygtq8LMyENHyXdF5wpYrtExRNH9UwB1qYw","n":"JUP / SOL 0.05%"},{"v":"meteora","r":144675.7234,"t":24314.0039157347,"k":"6cDtJkcJKFEsGDhptmgvy3XtbwyRqnW3GoGcmnwVzJ7U","n":"JUP / bSOL"},{"v":"meteora","r":102675.943,"t":26521.4481899687,"k":"3xNGdc58axYtrJ64STQz5TrdQWVtWHLR888iRBbWZnEe","n":"MET / JUP"},{"v":"meteora","r":17538.4899,"t":117536.060359233,"k":"Eio6hAieGTAmKgfvbEfbnXke6o5kfEd74tqHm2Z9SFjf","n":"JUP / SOL"},{"v":"orca","r":31112.2527,"t":32687.5979048275,"k":"4Ui9QdDNuUaAGqCPcDSp191QrixLzQiLxJ1Gnqvz3szP","n":"JUP / USDC"},{"v":"raydium-clmm","r":14581.0842,"t":12410.2866333009,"k":"9ZpFyuMaHjSbM8feuarrWf4VZN2gmLxtwEc3e471n1KN","n":"JUP / RAY 0.25%"},{"v":"meteora","r":7572.0399,"t":9370.1630050195,"k":"6sT1fW2omQZxvUVnfrqSULdrauZ7tGDgdBcZcZF3Fu73","n":"USDC / JUP"},{"v":"meteora","r":8590.4004,"t":6646.5910263161,"k":"7qt1qBnQ5CNNpMH1no6jYAzuyazP5QWXsUZB7dot5kga","n":"JUP / SOL"},{"v":"raydium","r":25396.1808,"t":2105.0812488287,"k":"BdFK8v9bVSe9pSXSdGZfL4pzjRpeSyfrkePGiM1cZEdt","n":"JUPCAT / JUP"},{"v":"meteora","r":71885.3414,"t":645.9119800305,"k":"AUgbdzNob9S8MiVHm4Qruqz3VsZGoqtMZnSzv45juDbL","n":"JUP / USDC"},{"v":"meteora","r":13578.9868,"t":2509.8477610267,"k":"EoFtFBgdBXzKeqZc5dtYGvnKicWEvfEZGTZQM9eFTJ6b","n":"MET / JUP"},{"v":"raydium-clmm","r":28988.0372,"t":1068.4129795837,"k":"3v2am7LrJD3Vc3XN6b6gH8whQqXbR3u2La3N4BdCzxu3","n":"JUP / PYTH 1%"},{"v":"meteora","r":14319.0989,"t":1440.7654584309,"k":"Hk25q7zys179Awoyaa15DVT8DmLECwyha1F8Drp3r9Bj","n":"MET / JUP"},{"v":"meteora","r":18924.8052,"t":909.1259130984,"k":"HHMcXebyUakhxnZavV9LBspv8SgsphoEbfhCjz8xPGe1","n":"JUP / USDC"}],"at":1797378480000,"stamp":0,"total":20,"price":null,"move":null,"saved":true}};
+function initial(){if(!savedSamples[token])return example();serial++;data=savedSamples[token];excluded="";$("#go").disabled=false;render()}
 function example(){
  serial++;$('#msg').textContent='';$('#go').disabled=false;
  data={price:token==='JUP'?0.25:60,move:3.2,rows:[['Alpha',64,17],['Beta',20,62],['Gamma',12,18],['Delta',4,3]].map(([v,r,t])=>({v,r:r*10000,t:t*10000}))};excluded='';render()
@@ -41,12 +43,12 @@ async function live(){
  if(!rows.length)throw Error('Missing pool data');if(!valid(p?.usd)||!valid(p.last_updated_at)||!valid(Math.abs(p.usd_24h_change))||p.usd_24h_change==null)p={usd:null,usd_24h_change:null,last_updated_at:0};
  data=cache[token]={price:p.usd,move:p.usd_24h_change,rows,at:Date.now(),stamp:p.last_updated_at*1000,total:list.data.length};
  delay=60000;excluded='';$('#msg').textContent='';render()
- }catch(e){if(id===serial)$('#msg').textContent='Live request failed ('+e.message+'). Display unchanged. Try again later.'}
+ }catch(e){if(id===serial)$('#msg').textContent='Live request failed ('+e.message+'). Check the sample label above. Try again later.'}
  finally{if(id===serial)$('#go').disabled=false}
 }
 function render(){
  const {rows,price,move,at,stamp,total}=data, iso=t=>new Date(t).toISOString().slice(0,19).replace('T',' ')+' UTC';
- $('#state').textContent=at?'API snapshot · fetched '+iso(at):'Illustrative fixture · synthetic values';
+ $('#state').textContent=at?(data.saved?'Archived pool sample · '+iso(at).slice(0,16)+' UTC':'API snapshot · fetched '+iso(at)):'Illustrative fixture · synthetic values';
  for(let t in assets)$('#'+t.toLowerCase()).setAttribute('aria-pressed',token===t);
  let groups=new Map;
  for(let {v,r,t} of rows){if(!groups.has(v))groups.set(v,{v,r:0,t:0,count:0});let g=groups.get(v);g.r+=r;g.t+=t;g.count++}
@@ -76,6 +78,6 @@ function render(){
  try{await navigator.clipboard.writeText(s);$('#copy').textContent='Copied ✓'}catch{$('#text').hidden=false;$('#text').value=s;$('#text').select()}}
 }
 $('#go').onclick=live;$('#sample').onclick=example;
-for(let t in assets)$('#'+t.toLowerCase()).onclick=()=>{if(t!==token){token=t;example();live()}};
-example();live()
+for(let t in assets)$('#'+t.toLowerCase()).onclick=()=>{if(t!==token){token=t;initial();live()}};
+initial();live()
 </script></html>
