@@ -35,10 +35,10 @@ async function live(){
  $('#go').disabled=true;$('#msg').textContent='Reading CoinGecko and Solana pools…';
  try{
  const get=async u=>{let r=await fetch(!window.localBridge?u:"/api/"+token+"/"+(u.includes("simple/price")?"price":"pools"),{signal:AbortSignal.timeout(15000)});if(r.status===429){until=Date.now()+delay;delay*=2}if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
- let [prices,list]=await Promise.all([get('https://api.coingecko.com/api/v3/simple/price?ids='+coin+'&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true'),get('https://api.geckoterminal.com/api/v2/networks/solana/tokens/'+mint+'/pools')]);
+ let [prices,list]=await Promise.all([(async()=>{const url='https://api.coingecko.com/api/v3/simple/price?ids='+coin+'&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true';try{const r=await fetch(window.localBridge?'/api/'+token+'/price':url,{signal:AbortSignal.timeout(3500)});if(r.ok)return await r.json()}catch{}if(window.localBridge){try{const direct=await fetch(url,{signal:AbortSignal.timeout(2600)});if(direct.ok)return await direct.json()}catch{}}return {}})(),get('https://api.geckoterminal.com/api/v2/networks/solana/tokens/'+mint+'/pools')]);
  if(id!==serial)return;
  let p=prices[coin],rows=pools(list.data,mint);
- if(!valid(p?.usd)||!valid(p.last_updated_at)||!valid(Math.abs(p.usd_24h_change))||p.usd_24h_change==null||!rows.length)throw Error('Missing data');
+ if(!rows.length)throw Error('Missing pool data');if(!valid(p?.usd)||!valid(p.last_updated_at)||!valid(Math.abs(p.usd_24h_change))||p.usd_24h_change==null)p={usd:null,usd_24h_change:null,last_updated_at:0};
  data=cache[token]={price:p.usd,move:p.usd_24h_change,rows,at:Date.now(),stamp:p.last_updated_at*1000,total:list.data.length};
  delay=60000;excluded='';$('#msg').textContent='';render()
  }catch(e){if(id===serial)$('#msg').textContent='Live request failed ('+e.message+'). Display unchanged. Try again later.'}
@@ -57,7 +57,7 @@ function render(){
  let change=(move>0?'+':'')+Number(move).toFixed(2)+'%',bar=(k,n)=>active.map(g=>'<i title="'+g.v+' · '+pct(ratio(g[k],n))+'" style="background:'+g.c+';flex:'+ (n?g[k]/n:0)+'"></i>').join('');
  let address=(k,label)=>'<a target="_blank" rel="noopener" href="https://explorer.solana.com/address/'+k+'">'+label+' ↗</a>';
  $('main').innerHTML=`
- <section><div class="flex"><span class="label">${token} &nbsp; USD ${price} &nbsp; ${change} / 24h</span><small>${at?address(assets[token][1],token==='SOL'?'Wrapped SOL mint':'JUP mint'):'Example only'}</small></div>
+ <section><div class="flex"><span class="label">${token} &nbsp; ${price==null?'Benchmark price unavailable':'USD '+price+' &nbsp; '+change+' / 24h'}</span><small>${at?address(assets[token][1],token==='SOL'?'Wrapped SOL mint':'JUP mint'):'Example only'}</small></div>
  <h1>${excluded?'Outside '+excluded:title}</h1>
  <div class="comparison">${[['reserves',excluded?r:lead.r,R,'#cdff88'],['24h volume',excluded?t:lead.t,T,'#82dff4']].map(([label,val,base,color])=>'<div><div class="flex"><span>'+(excluded?'Remaining share of ':lead.v+' share of ')+label+'</span><b style="color:'+color+'">'+pct(ratio(val,base))+'</b></div><div class="track"><i style="background:'+color+';width:'+(base?100*val/base:0)+'%"></i></div></div>').join('')}</div>
  <p>${excluded?'Both shares use the original '+rows.length+' pools. This is a subtraction, not a forecast.':T&&R?vol.v+' recorded '+pct(ratio(vol.t,T))+' of daily volume with '+pct(ratio(vol.r,R))+' of reserves across '+rows.length+' sampled pools.':detail}</p>
@@ -69,10 +69,10 @@ function render(){
  <div class="row"><small>DEX ID</small><small>Reserves</small><small>Volume</small><small>Pools</small></div>
  ${active.map(g=>'<div class="row"><b><span class="dot" style="background:'+g.c+'"></span>'+g.v+'</b><span>'+pct(ratio(g.r,r))+'</span><span>'+pct(ratio(g.t,t))+'</span><span>'+g.count+'</span></div>').join('')||'No venues remain.'}
  ${at?'<details id="evidence"><summary>Inspect pool addresses · '+rows.filter(x=>x.v!==excluded).length+'</summary><div class="muted">Pair and explorer link · reserves · 24h volume · DEX ID</div>'+rows.filter(x=>x.v!==excluded).map(x=>'<div class="row">'+address(x.k,x.n+' '+x.k.slice(0,5)+'…')+'<span>'+usd(x.r)+'</span><span>'+usd(x.t)+'</span><span>'+x.v+'</span></div>').join('')+'</details>':''}
- <details><summary>Method & coverage</summary><p>${at?'Price updated '+iso(stamp)+'. Used '+rows.length+' of '+total+' returned pools.':'Synthetic example with four invented venues.'} Each venue is one DEX ID. Protocol versions can appear separately. We divide each venue’s reserves and daily volume by their respective totals after exclusions. The headline compares remaining values with the original sample. A dash means the denominator is zero. Results may reflect outliers or thinly traded pairs.</p></details>`;
+ <details><summary>Method & coverage</summary><p>${at?(stamp?'Price updated '+iso(stamp)+'. ':'Benchmark price unavailable. ')+'Used '+rows.length+' of '+total+' returned pools.':'Synthetic example with four invented venues.'} Each venue is one DEX ID. Protocol versions can appear separately. We divide each venue’s reserves and daily volume by their respective totals after exclusions. The headline compares remaining values with the original sample. A dash means the denominator is zero. Results may reflect outliers or thinly traded pairs.</p></details>`;
  $('#test').onclick=()=>{excluded=excluded?'':lead.v;render()};
  $('#filter').onchange=e=>{excluded=e.target.value;render()};
- $('#copy').onclick=async()=>{let s=token+' · '+$('#state').textContent+' · '+change+' in 24h. '+title+' '+detail+(at?' Sample covers page one only.':' Synthetic data for demonstration only.')+' Price data by https://www.coingecko.com/ · On-chain data provided by https://www.geckoterminal.com/';
+ $('#copy').onclick=async()=>{let s=token+' · '+$('#state').textContent+(price==null?' · Benchmark unavailable. ':' · '+change+' in 24h. ')+title+' '+detail+(at?' Sample covers page one only.':' Synthetic data for demonstration only.')+' Price data by https://www.coingecko.com/ · On-chain data provided by https://www.geckoterminal.com/';
  try{await navigator.clipboard.writeText(s);$('#copy').textContent='Copied ✓'}catch{$('#text').hidden=false;$('#text').value=s;$('#text').select()}}
 }
 $('#go').onclick=live;$('#sample').onclick=example;
