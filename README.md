@@ -14,7 +14,7 @@ Clone this repo or download and unzip it, open a terminal in the folder containi
 
 [CoinGecko](https://www.coingecko.com/) supplies USD price, 24-hour percent change and update time via /api/v3/simple/price for solana and jupiter-exchange-solana. [GeckoTerminal](https://www.geckoterminal.com/) provides the [keyless on-chain API](https://docs.coingecko.com/docs/keyless-public-api) at /api/v2/networks/solana/tokens/{mint}/pools. A successful pool response is required. The hosted app retries a failed price request directly from the browser. If the global price endpoint fails, the app explicitly marks the benchmark unavailable and continues with real on-chain data from CoinGecko’s GeckoTerminal API. Price is a global benchmark. Pool measures describe a Solana sample.
 
-The browser and local server each cache successful requests for 90 seconds. The fetch timestamp is browser receipt time, not block time. Upstream caches and different update schedules can add delay. No polling. On failure the existing label and values stay visible. On HTTP 429 the browser enforces increasing waits. Use example explicitly loads invented values. Keyless access is for prototypes and subject to [API terms](https://www.coingecko.com/en/api_terms).
+The browser and local server each cache successful requests for 90 seconds. The fetch timestamp is browser receipt time, not block time. Upstream caches and different update schedules can add delay. JUP opens on a labeled archived sample from December 15 while the live request runs. If the network is unavailable, the archived pool rows remain inspectable. The demo was recorded earlier in the day, so the data can differ. No polling. On failure the existing label and values stay visible. On HTTP 429 the browser enforces increasing waits. Use example explicitly loads invented values. Keyless access is for prototypes and subject to [API terms](https://www.coingecko.com/en/api_terms).
 
 ## How Solana is used
 
@@ -26,7 +26,7 @@ Only page one is included. A DEX ID can represent one version of a protocol. Res
 
 1. Check JUP loads an API snapshot. Compare the reserve leader and volume leader. Open the evidence table and inspect a pool. Switch to SOL to repeat.
 2. Use example, then exclude Alpha. The synthetic sample retains 36% of reserves and 83% of daily volume. Restore and copy the brief. Check the fixture label and attribution.
-3. With network access disabled, reload. The example must remain labeled and a request error should appear. Reconnect and fetch again.
+3. With network access disabled, reload. The JUP archive or SOL synthetic example must remain labeled and a request error should appear. Reconnect and fetch again.
 
 ## Screenshots from the recorded build
 
