@@ -12,7 +12,7 @@ Clone this repo or download and unzip it, open a terminal in the folder containi
 
 ## How CoinGecko API is used
 
-[CoinGecko](https://www.coingecko.com/) supplies USD price, 24-hour percent change and update time via /api/v3/simple/price for solana and jupiter-exchange-solana. [GeckoTerminal](https://www.geckoterminal.com/) provides the [keyless on-chain API](https://docs.coingecko.com/docs/keyless-public-api) at /api/v2/networks/solana/tokens/{mint}/pools. Both responses are required for an API brief. Price is a global benchmark. Pool measures describe a Solana sample.
+[CoinGecko](https://www.coingecko.com/) supplies USD price, 24-hour percent change and update time via /api/v3/simple/price for solana and jupiter-exchange-solana. [GeckoTerminal](https://www.geckoterminal.com/) provides the [keyless on-chain API](https://docs.coingecko.com/docs/keyless-public-api) at /api/v2/networks/solana/tokens/{mint}/pools. A successful pool response is required. The hosted app retries a failed price request directly from the browser. If the global price endpoint fails, the app explicitly marks the benchmark unavailable and continues with real on-chain data from CoinGecko’s GeckoTerminal API. Price is a global benchmark. Pool measures describe a Solana sample.
 
 The browser and local server each cache successful requests for 90 seconds. The fetch timestamp is browser receipt time, not block time. Upstream caches and different update schedules can add delay. No polling. On failure the existing label and values stay visible. On HTTP 429 the browser enforces increasing waits. Use example explicitly loads invented values. Keyless access is for prototypes and subject to [API terms](https://www.coingecko.com/en/api_terms).
 
