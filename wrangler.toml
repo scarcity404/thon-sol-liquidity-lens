@@ -1,0 +1,9 @@
+name = "thon-sol-liquidity-lens"
+main = "worker.mjs"
+compatibility_date = "2025-04-01"
+workers_dev = true
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true

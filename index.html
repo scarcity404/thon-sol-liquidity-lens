@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Liquidity Lens • Solana pool research</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1110px;padding:0 4% 60px;background:#f7f7f1;color:#132e2a;font:16px/1.45 Arial,sans-serif}header,nav,.row,.flex{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{padding:22px 0;border-bottom:1px solid #cbd4ca}strong{letter-spacing:-1px;font-size:23px}strong:before{content:"◍";color:#087560;font-size:30px;margin-right:9px;vertical-align:middle}small,.label,summary{font: bold 12px/1.6 monospace;letter-spacing:1px;text-transform:uppercase}a{color:inherit;text-underline-offset:3px}button,select{background:white;color:inherit;border:1px solid #bfcfc7;font:600 14px Arial;padding:10px 15px;border-radius:30px;cursor:pointer}button:hover,select:hover{border-color:#198865}button[aria-pressed=true],#go{background:#143932;color:white}nav{margin:26px 0 13px}.muted,footer{font-size:13px;color:#48645e}section{padding:30px 34px;border-radius:20px;background:#103c34;color:#f3fff8;margin:17px 0 24px}h1{font-size:clamp(29px,4vw,49px);line-height:1.06;letter-spacing:-.045em;margin:17px 0 22px;max-width:820px}section .label{color:#befb9d}section button{background:#c6ff9e;color:#113a32;border:none}section p{margin:0 0 22px;color:#d5e9e0}.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid #407166;padding-top:16px;gap:14px}.num{font-size:clamp(21px,3vw,34px);letter-spacing:-.04em;display:block}h2{letter-spacing:-.6px;font-size:23px;margin:5px 0}.bar{height:25px;display:flex;gap:2px;margin:6px 0 13px}.bar i{border-radius:3px;min-width:0}.bar i:hover{outline:2px solid #112d27}.row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:6px;padding:12px 0;border-top:1px solid #cfdad0;font-variant-numeric:tabular-nums}.row>*+*{text-align:right}.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px}details,footer{border-top:1px solid #cfdad0;padding:14px 0}summary{cursor:pointer}#msg{color:#984826}#state{font:13px monospace}.chart{margin:17px 0 24px}#copy{margin-left:6px}#text{width:100%;padding:10px;height:105px} @media(max-width:620px){body{font-size:14px}section{padding:22px 16px}.metrics{grid-template-columns:1fr 1fr}.row{font-size:12px;grid-template-columns:1.55fr 1fr 1fr .7fr;overflow-wrap:anywhere}.label,small{font-size:10px}button,select{padding:9px 11px}.row small{letter-spacing:0}}
+
+section{background:#071e1b}.comparison{display:grid;gap:15px;margin:22px 0 26px}.comparison b{font-size:clamp(24px,3.4vw,42px);letter-spacing:-.04em}.track{height:14px;background:#29433f;border-radius:4px;overflow:hidden;margin-top:6px}.track i{display:block;height:100%;animation:grow .55s ease-out;transform-origin:left}@keyframes grow{from{transform:scaleX(0)}}@media(prefers-reduced-motion:reduce){.track i{animation:none}}h1{font-size:clamp(28px,4vw,46px)}.comparison .flex{gap:4px}section p{max-width:78ch}
+</style>
+<header><strong>Liquidity Lens</strong><small>Solana &nbsp; / &nbsp; Market research</small></header>
+<nav><div><button id="jup">JUP</button> <button id="sol">SOL</button> <button id="go">Fetch live ↗</button></div><span id="state" role="status"></span></nav>
+<div class="flex muted"><span>Price data by <a href="https://www.coingecko.com/">CoinGecko</a> · On-chain data provided by <a href="https://www.geckoterminal.com/">GeckoTerminal</a></span><button id="sample">Use example</button></div><div id="msg" role="alert"></div>
+<main></main>
+<footer>Page one of token pools only. Pool reserves include both assets. Reported volume may include wash trading. These metrics do not measure executable depth or forecast prices.</footer>
+<script>
+const $=q=>document.querySelector(q), assets={JUP:['jupiter-exchange-solana','JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'],SOL:['solana','So11111111111111111111111111111111111111112']};
+const colors=['#146b58','#eaa04d','#7786ca','#63bca8','#be647a','#a5af5c','#6891a7','#96539d'];
+const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:2}).format(n),pct=n=>n==null?'—':(n*100).toFixed(1)+'%',ratio=(a,b)=>b?a/b:null;
+const clean=s=>String(s).replace(/[^a-zA-Z0-9 ._%/+\-]/g,'').slice(0,50);
+const valid=n=>(typeof n==='number'||typeof n==='string'&&n.trim()!=='')&&Number.isFinite(+n)&&+n>=0;
+function pools(data,mint){
+ let rows=[],seen=new Set;
+ for(let p of data){
+  let a=p.attributes,d=p.relationships,v=d?.dex?.data?.id,k=a?.address;
+  if(![d?.base_token?.data?.id,d?.quote_token?.data?.id].includes('solana_'+mint)||!v||seen.has(k)||!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(k)||!valid(a.reserve_in_usd)||!valid(a.volume_usd?.h24))continue;
+  seen.add(k);rows.push({v:clean(v),r:+a.reserve_in_usd,t:+a.volume_usd.h24,k,n:clean(a.name)})
+ }return rows
+}
+const cache={};let token='JUP',data,excluded='',serial=0,until=0,delay=60000;
+function example(){
+ serial++;$('#msg').textContent='';$('#go').disabled=false;
+ data={price:token==='JUP'?0.25:60,move:3.2,rows:[['Alpha',64,17],['Beta',20,62],['Gamma',12,18],['Delta',4,3]].map(([v,r,t])=>({v,r:r*10000,t:t*10000}))};excluded='';render()
+}
+async function live(){
+ let id=++serial, [coin,mint]=assets[token];$('#msg').textContent='';
+ if(cache[token]&&Date.now()-cache[token].at<90000){data=cache[token];excluded='';render();return}
+ if(Date.now()<until){$('#msg').textContent='Rate limit reached. Try again after '+new Date(until).toLocaleTimeString();return}
+ $('#go').disabled=true;$('#msg').textContent='Reading CoinGecko and Solana pools…';
+ try{
+ const get=async u=>{let r=await fetch(!window.localBridge?u:"/api/"+token+"/"+(u.includes("simple/price")?"price":"pools"),{signal:AbortSignal.timeout(15000)});if(r.status===429){until=Date.now()+delay;delay*=2}if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
+ let [prices,list]=await Promise.all([get('https://api.coingecko.com/api/v3/simple/price?ids='+coin+'&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true'),get('https://api.geckoterminal.com/api/v2/networks/solana/tokens/'+mint+'/pools')]);
+ if(id!==serial)return;
+ let p=prices[coin],rows=pools(list.data,mint);
+ if(!valid(p?.usd)||!valid(p.last_updated_at)||!valid(Math.abs(p.usd_24h_change))||p.usd_24h_change==null||!rows.length)throw Error('Missing data');
+ data=cache[token]={price:p.usd,move:p.usd_24h_change,rows,at:Date.now(),stamp:p.last_updated_at*1000,total:list.data.length};
+ delay=60000;excluded='';$('#msg').textContent='';render()
+ }catch(e){if(id===serial)$('#msg').textContent='Live request failed ('+e.message+'). Display unchanged. Try again later.'}
+ finally{if(id===serial)$('#go').disabled=false}
+}
+function render(){
+ const {rows,price,move,at,stamp,total}=data, iso=t=>new Date(t).toISOString().slice(0,19).replace('T',' ')+' UTC';
+ $('#state').textContent=at?'API snapshot · fetched '+iso(at):'Illustrative fixture · synthetic values';
+ for(let t in assets)$('#'+t.toLowerCase()).setAttribute('aria-pressed',token===t);
+ let groups=new Map;
+ for(let {v,r,t} of rows){if(!groups.has(v))groups.set(v,{v,r:0,t:0,count:0});let g=groups.get(v);g.r+=r;g.t+=t;g.count++}
+ let all=[...groups.values()].sort((a,b)=>b.r-a.r);all.forEach((g,i)=>g.c=colors[i]||'hsl('+i*137.5+' 44% 50%)');
+ let active=all.filter(g=>g.v!==excluded),sum=(a,k)=>a.reduce((s,g)=>s+g[k],0),R=sum(all,'r'),T=sum(all,'t'),r=sum(active,'r'),t=sum(active,'t'),lead=all[0],vol=[...all].sort((a,b)=>b.t-a.t)[0];
+ let title=excluded?pct(ratio(r,R))+' of reserves remain without '+excluded+'.':!R||!T?'Incomplete market activity.':lead.v===vol.v?lead.v+' leads both reserves and volume.':lead.v+' holds the most reserves. '+vol.v+' leads volume.';
+ let detail=excluded?'The other venues accounted for '+pct(ratio(t,T))+' of observed 24h volume. This is a subtraction from the sample, not a forecast.':lead.v+' accounts for '+pct(ratio(lead.r,R))+' of reserves and '+pct(ratio(lead.t,T))+' of 24h volume across '+rows.length+' sampled pools.';
+ let change=(move>0?'+':'')+Number(move).toFixed(2)+'%',bar=(k,n)=>active.map(g=>'<i title="'+g.v+' · '+pct(ratio(g[k],n))+'" style="background:'+g.c+';flex:'+ (n?g[k]/n:0)+'"></i>').join('');
+ let address=(k,label)=>'<a target="_blank" rel="noopener" href="https://explorer.solana.com/address/'+k+'">'+label+' ↗</a>';
+ $('main').innerHTML=`
+ <section><div class="flex"><span class="label">${token} &nbsp; USD ${price} &nbsp; ${change} / 24h</span><small>${at?address(assets[token][1],token==='SOL'?'Wrapped SOL mint':'JUP mint'):'Example only'}</small></div>
+ <h1>${excluded?'Outside '+excluded:title}</h1>
+ <div class="comparison">${[['reserves',excluded?r:lead.r,R,'#cdff88'],['24h volume',excluded?t:lead.t,T,'#82dff4']].map(([label,val,base,color])=>'<div><div class="flex"><span>'+(excluded?'Remaining share of ':lead.v+' share of ')+label+'</span><b style="color:'+color+'">'+pct(ratio(val,base))+'</b></div><div class="track"><i style="background:'+color+';width:'+(base?100*val/base:0)+'%"></i></div></div>').join('')}</div>
+ <p>${excluded?'Both shares use the original '+rows.length+' pools. This is a subtraction, not a forecast.':T&&R?vol.v+' recorded '+pct(ratio(vol.t,T))+' of daily volume with '+pct(ratio(vol.r,R))+' of reserves across '+rows.length+' sampled pools.':detail}</p>
+ <div class="metrics">${[['Pool reserves',usd(r)],['24h volume',usd(t)],['Volume / reserves',r?(t/r).toFixed(2)+'×':'—']].map(([k,v])=>'<div><small>'+k+'</small><b class="num">'+v+'</b></div>').join('')}</div>
+ <div class="flex" style="margin-top:20px"><button id="test">${excluded?'Restore all venues':'Exclude '+lead.v+' →'}</button><button id="copy">Copy brief</button></div></section>
+ <textarea hidden readonly id="text"></textarea>
+ <div class="flex"><h2>${excluded?"Shares within remaining pools":"Where activity sits"}</h2><label class="muted">Exclude &nbsp;<select id="filter"><option value="">None</option>${all.map(g=>'<option '+(g.v===excluded?'selected':'')+'>'+g.v+'</option>').join('')}</select></label></div>
+ <div class="chart"><small>Share of reserves</small><div class="bar">${bar('r',r)}</div><small>Share of 24h volume</small><div class="bar">${bar('t',t)}</div></div>
+ <div class="row"><small>DEX ID</small><small>Reserves</small><small>Volume</small><small>Pools</small></div>
+ ${active.map(g=>'<div class="row"><b><span class="dot" style="background:'+g.c+'"></span>'+g.v+'</b><span>'+pct(ratio(g.r,r))+'</span><span>'+pct(ratio(g.t,t))+'</span><span>'+g.count+'</span></div>').join('')||'No venues remain.'}
+ ${at?'<details id="evidence"><summary>Inspect pool addresses · '+rows.filter(x=>x.v!==excluded).length+'</summary><div class="muted">Pair and explorer link · reserves · 24h volume · DEX ID</div>'+rows.filter(x=>x.v!==excluded).map(x=>'<div class="row">'+address(x.k,x.n+' '+x.k.slice(0,5)+'…')+'<span>'+usd(x.r)+'</span><span>'+usd(x.t)+'</span><span>'+x.v+'</span></div>').join('')+'</details>':''}
+ <details><summary>Method & coverage</summary><p>${at?'Price updated '+iso(stamp)+'. Used '+rows.length+' of '+total+' returned pools.':'Synthetic example with four invented venues.'} Each venue is one DEX ID. Protocol versions can appear separately. We divide each venue’s reserves and daily volume by their respective totals after exclusions. The headline compares remaining values with the original sample. A dash means the denominator is zero. Results may reflect outliers or thinly traded pairs.</p></details>`;
+ $('#test').onclick=()=>{excluded=excluded?'':lead.v;render()};
+ $('#filter').onchange=e=>{excluded=e.target.value;render()};
+ $('#copy').onclick=async()=>{let s=token+' · '+$('#state').textContent+' · '+change+' in 24h. '+title+' '+detail+(at?' Sample covers page one only.':' Synthetic data for demonstration only.')+' Price data by https://www.coingecko.com/ · On-chain data provided by https://www.geckoterminal.com/';
+ try{await navigator.clipboard.writeText(s);$('#copy').textContent='Copied ✓'}catch{$('#text').hidden=false;$('#text').value=s;$('#text').select()}}
+}
+$('#go').onclick=live;$('#sample').onclick=example;
+for(let t in assets)$('#'+t.toLowerCase()).onclick=()=>{if(t!==token){token=t;example();live()}};
+example();live()
+</script></html>
