@@ -1,6 +1,6 @@
 # Liquidity Lens
 
-[Open the live app](https://thon-sol-liquidity-lens.dryprogrammer.workers.dev/)
+[Open the live app](https://lens.scarcity404.com/)
 
 In the recorded 20-pool JUP sample, venues outside Meteora held 21.2% of reserves and handled 54.1% of reported 24-hour volume. Live results will change. The top two bars preserve the original denominators when a venue is excluded. The lower chart shows the mix among remaining venues.
 
